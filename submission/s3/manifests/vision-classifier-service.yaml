@@ -1,0 +1,30 @@
+apiVersion: serving.kserve.io/v1beta1
+kind: InferenceService
+metadata:
+  name: logix-vn-vision-classifier
+  namespace: logix-prod
+spec:
+  predictor:
+    minReplicas: 1
+    maxReplicas: 3
+    model:
+      modelFormat:
+        name: pytorch
+      runtime: kserve-torchserve
+      storageUri: s3://logix-vn-models/s1-parcel-classifier
+      resources:
+        requests:
+          cpu: "4"
+          memory: "8Gi"
+          nvidia.com/gpu: "1"
+        limits:
+          cpu: "4"
+          memory: "8Gi"
+          nvidia.com/gpu: "1"
+      readinessProbe:
+        httpGet:
+          path: /v1/models/parcel-classifier/ready
+          port: 8080
+        initialDelaySeconds: 1
+        periodSeconds: 2
+        failureThreshold: 10

@@ -1,0 +1,63 @@
+app:
+  name: "LogiX-VN Parcel Classifier"
+  one_line: "Classify parcel photos for LogiX-VN sorting hubs and fulfillment operations"
+load:
+  peak_rps: 1500
+  peak_to_avg: 5.0
+  slo_p95_ms: 250
+  assumption_why: "100x scaling assumption over a 15 req/s baseline across regional sorting hubs during flash-sale and peak dispatch windows"
+tiers:
+  - name: "vision_classifier"
+    kind: "InferenceService"
+    bound: "gpu"
+    load_share: 1.0
+    per_replica_rps: 998.79
+    target_util: 0.7
+    replicas_peak: 3
+    replicas_min: 1
+    latency_s: 0.04
+    in_flight: 60.0
+    cold_start_s: 0.2043
+    scale_signal: "concurrency"
+    gpu:
+      type: "NVIDIA T4 / L4 class"
+      per_replica: 1
+      sharing: "dedicated"
+  - name: "label_router_and_audit"
+    kind: "Deployment"
+    bound: "io"
+    load_share: 0.2
+    per_replica_rps: 250
+    target_util: 0.7
+    replicas_peak: 2
+    replicas_min: 1
+    latency_s: 0.05
+    in_flight: 15.0
+    cold_start_s: 0.5
+    scale_signal: "queue_depth"
+    gpu:
+      type: "none"
+      per_replica: 0
+      sharing: "none"
+evidence:
+  from_s1:
+    X_gpu_img_s: 998.79
+    T_cold_s: 0.2043
+  from_s2:
+    queue_policy_p95_wait_s: 5
+    cpu_policy_p95_wait_s: 125
+cost:
+  gpu_hour_usd: 0.55
+  gpu_hours_per_day_min: 24.0
+  gpu_hours_per_day_peak: 72.0
+  usd_per_1k_requests: 0.0018
+failure_modes:
+  - what: "Barcode glare, torn shipping labels, or motion blur on conveyor cameras causing low-confidence predictions and spikes on the I/O audit tier"
+    detect: "Spike in low-confidence classification rate (>25% of traffic) and rising queue depth on label_router_and_audit"
+    respond: "Route uncertain parcels to manual review queue with bounded timeout and scale label_router_and_audit replicas on queue_depth"
+  - what: "Sudden flash-sale arrival burst outpacing scale-up when relying on CPU utilization instead of queue depth"
+    detect: "Pending request queue length rising while CPU utilization remains low on I/O-waiting workers"
+    respond: "Scale out using queue_depth and in-flight concurrency signals with pre-warmed minimum replicas during peak windows"
+  - what: "GPU worker container crash or model reload lag during traffic surge"
+    detect: "InferenceService health-check failures, elevated 5xx/timeout errors, or p95 latency exceeding 250 ms"
+    respond: "Drain traffic from unhealthy replica, trigger automatic pod restart, and shed non-critical background audit writes"

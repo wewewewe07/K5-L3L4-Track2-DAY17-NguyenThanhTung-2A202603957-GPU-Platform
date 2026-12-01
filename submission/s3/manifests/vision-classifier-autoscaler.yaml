@@ -1,0 +1,38 @@
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: logix-vn-vision-classifier-hpa
+  namespace: logix-prod
+spec:
+  scaleTargetRef:
+    apiVersion: serving.kserve.io/v1beta1
+    kind: InferenceService
+    name: logix-vn-vision-classifier
+  minReplicas: 1
+  maxReplicas: 3
+  metrics:
+    - type: Pods
+      pods:
+        metric:
+          name: concurrent_requests_per_pod
+        target:
+          type: AverageValue
+          averageValue: "14"
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: logix-vn-audit-queue-scaler
+  namespace: logix-prod
+spec:
+  scaleTargetRef:
+    name: label-router-and-audit
+  minReplicaCount: 1
+  maxReplicaCount: 2
+  triggers:
+    - type: prometheus
+      metadata:
+        serverAddress: http://prometheus.monitoring.svc:9090
+        metricName: logix_audit_queue_depth
+        threshold: "15"
+        query: sum(logix_audit_queue_depth{service="label_router_and_audit"})
