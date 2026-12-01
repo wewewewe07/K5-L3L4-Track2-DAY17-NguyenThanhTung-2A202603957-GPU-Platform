@@ -1,0 +1,29 @@
+{
+  "python": "3.13.7",
+  "os": "Windows 11",
+  "machine": "AMD64",
+  "cpu_count": 8,
+  "node_hash": "e685ea2e3168",
+  "time": 1796130314.808411,
+  "nvidia_smi": {
+    "name": "NVIDIA GeForce MX330",
+    "driver": "582.67",
+    "memory": "2048 MiB",
+    "uuid_hash": "711b6635a4af"
+  },
+  "torch": "2.14.1+cu126",
+  "torch_cuda": "12.6",
+  "torch_hip": null,
+  "cuda_available": true,
+  "gpu": "NVIDIA GeForce MX330",
+  "capability": [
+    6,
+    1
+  ],
+  "cudnn": 91002,
+  "mps_available": false,
+  "spawn_ok": true,
+  "io_ok": true,
+  "py_ok": true,
+  "suggested_n_workers": 8
+}
