@@ -19,8 +19,6 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 import torchvision
-import torchvision.transforms as T
-from PIL import Image
 
 from lab.common import DATA
 
@@ -29,20 +27,29 @@ BATCH_SIZE = 64
 INFER_BATCH = 64
 NUM_WORKERS = 0
 MEAN, STD = (0.491, 0.482, 0.447), (0.247, 0.243, 0.262)
+_MEAN_T = torch.tensor(MEAN).view(1, 3, 1, 1)
+_STD_T = torch.tensor(STD).view(1, 3, 1, 1)
+
+
+def _preprocess_gpu(x: torch.Tensor) -> torch.Tensor:
+    """Chuyển uint8 sang float32, resize lên IMAGE_SIZE và chuẩn hóa trên GPU."""
+    if x.dtype == torch.uint8:
+        x = x.float().div_(255.0)
+    if x.shape[-2:] != (IMAGE_SIZE, IMAGE_SIZE):
+        x = F.interpolate(x, size=(IMAGE_SIZE, IMAGE_SIZE), mode="bilinear", align_corners=False)
+    return (x - _MEAN_T.to(x.device)) / _STD_T.to(x.device)
 
 
 class ParcelImages(torch.utils.data.Dataset):
     def __init__(self, split: str):
         d = np.load(DATA / "cifar10k.npz")
         self.x, self.y = d[f"x_{split}"], d[f"y_{split}"]
-        self.tf = T.Compose([T.ToTensor(), T.Normalize(MEAN, STD)])
 
     def __len__(self):
         return len(self.y)
 
     def __getitem__(self, i):
-        img = Image.fromarray(self.x[i]).resize((IMAGE_SIZE, IMAGE_SIZE), Image.BILINEAR)
-        return self.tf(img), int(self.y[i])
+        return torch.from_numpy(self.x[i]).permute(2, 0, 1), int(self.y[i])
 
 
 def build_model() -> torch.nn.Module:
@@ -68,6 +75,7 @@ def train_one_epoch(model, opt, loader, device) -> list[float]:
     losses = []
     for x, y in loader:
         x, y = x.to(device), y.to(device)
+        x = _preprocess_gpu(x)
         loss = F.cross_entropy(model(x), y)
         opt.zero_grad()
         loss.backward()
@@ -84,4 +92,4 @@ def prepare_for_inference(model, device):
 
 @torch.no_grad()
 def infer_step(model, x):
-    return model(x)
+    return model(_preprocess_gpu(x))

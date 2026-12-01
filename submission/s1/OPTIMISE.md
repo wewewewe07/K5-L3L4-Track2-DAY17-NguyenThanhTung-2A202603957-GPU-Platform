@@ -45,4 +45,22 @@
   - Số step/epoch giảm từ 625 xuống ~157, nên số lần lặp khoảng trắng GPU và overhead launch giảm theo; mỗi kernel xử lý nhiều dữ liệu hơn.
   - Infer: throughput chỉ tăng nhẹ (691 → 737 img/s). Latency mỗi batch tăng ~4× vì batch lớn gấp 4; đây là đánh đổi throughput/latency.
   - Lưu ý khi so sánh: batch lớn làm đổi động lực huấn luyện (ít bước cập nhật hơn), nên `loss_tail_mean` không so trực tiếp với baseline được.
+## Tag `gpu_prep` (không giúp train, infer không rõ)
+ 
+- **Nút thắt thấy:** `enu...` (~6.5 ms/step ở batch 16) làm resize + normalize trên CPU trong lúc GPU rảnh.
+- **Mình đổi gì (chỉ 1 thứ):** `ParcelImages` trả tensor `uint8` 32×32; `float() / 255`, `F.interpolate` lên 64×64 và normalize chuyển sang GPU. Giữ `no_item_sync` + `batch64`.
+- **Số trước/sau (trước = `batch64`):**
+  | Chỉ số | Trước | Sau |
+  |---|---|---|
+  | Train img/s | 314 | 314 |
+  | Train s/epoch | 31.8 | 31.8 |
+  | `loss_tail_mean` | 1.757 | 1.738 |
+  | Infer img/s | 737 | 680 |
+  | Infer p50 | 75.27 ms | 60.38 ms |
+  | Infer p95 | 111.31 ms | 191.27 ms |
+  | Infer `agreement` | 1.000 | 0.999 |
+- **Vì sao:**
+  - Train: GPU-bound trên MX330, thời gian chủ yếu nằm ở compute chứ không phải tiền xử lý CPU, nên bỏ resize/normalize trên CPU không rút ngắn step.
+  - Infer: p50 giảm nhưng p95 tăng (spike nền trên WDDM laptop) và throughput giảm nhẹ; một lần chạy chưa đủ để kết luận có lợi hay không.
+  - `agreement` 0.999 (≥ 0.98): chênh nhỏ do `F.interpolate` trên GPU không giống hệt resize của PIL.
  
