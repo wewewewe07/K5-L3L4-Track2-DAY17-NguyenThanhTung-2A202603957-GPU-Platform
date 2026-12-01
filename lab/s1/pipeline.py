@@ -66,16 +66,16 @@ def infer_loader():
 def train_one_epoch(model, opt, loader, device) -> list[float]:
     model.train()
     losses = []
-    for step, (x, y) in enumerate(loader):
+    for x, y in loader:
         x, y = x.to(device), y.to(device)
         loss = F.cross_entropy(model(x), y)
         opt.zero_grad()
         loss.backward()
         opt.step()
-        losses.append(loss.item())
-        if step % 100 == 0:
-            print(f"  step {step:4d}  loss {np.mean(losses[-100:]):.3f}")
-    return losses
+        losses.append(loss.detach())
+    loss_list = torch.stack(losses).cpu().tolist()
+    print(f"  epoch done  loss {np.mean(loss_list[-100:]):.3f}")
+    return loss_list
 
 
 def prepare_for_inference(model, device):

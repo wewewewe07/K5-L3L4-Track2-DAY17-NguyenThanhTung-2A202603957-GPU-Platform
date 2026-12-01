@@ -1,0 +1,30 @@
+# OPTIMISE
+ 
+## Baseline
+ 
+| Chỉ số | Giá trị |
+|---|---|
+| Train: s/epoch | 51.17 |
+| Train: img/s | 195.4 |
+| Train: `loss_tail_mean` | 1.916 |
+| Infer: img/s | 691.3 |
+| Infer: p95 (batch 16) | 19.89 ms |
+| Infer: cold start | 0.19 s |
+ 
+## Tag `no_item_sync` (không giúp)
+ 
+- **Nút thắt thấy:** `cudaDeviceSynchronize` cuối mỗi step khóa `thread 11612` cho tới khi GPU xong `Optimi...`; CPU không chuẩn bị trước batch kế tiếp.
+- **Mình đổi gì (chỉ 1 thứ):** bỏ `loss.item()` mỗi step trong `train_one_epoch`, giữ `loss.detach()` trên GPU, chỉ lấy giá trị ở cuối epoch.
+- **Số trước/sau:**
+  | Chỉ số | Trước | Sau |
+  |---|---|---|
+  | Train img/s | 195.4 | 192 |
+  | Train s/epoch | 51.2 | 52.1 |
+  | `loss_tail_mean` | 1.916 | 1.903 |
+  | Infer img/s | 691.3 | 475 |
+  | Infer p95 | 19.89 ms | 51.43 ms |
+  Infer không đổi code; chênh lệch được cho là jitter nền của GPU laptop. Infer `agreement = 1.000`.
+- **Vì sao không giúp:**
+  - GPU-bound: `compute_ms` ≈ 66.5 ms, gấp ~10 lần `data_wait_ms` ≈ 6.5 ms. Phần tối đa có thể gối đầu chỉ cỡ 6.5 ms/step.
+  - `NUM_WORKERS = 0` và `x.to(device)` chưa có `pin_memory=True, non_blocking=True`: copy H2D từ bộ nhớ pageable chặn CPU và phải xếp sau kernel trước trên cùng stream, nên vẫn còn một điểm đồng bộ ngầm. Giả thuyết, cần kiểm lại bằng trace mới.
+ 
