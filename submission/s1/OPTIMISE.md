@@ -27,4 +27,22 @@
 - **Vì sao không giúp:**
   - GPU-bound: `compute_ms` ≈ 66.5 ms, gấp ~10 lần `data_wait_ms` ≈ 6.5 ms. Phần tối đa có thể gối đầu chỉ cỡ 6.5 ms/step.
   - `NUM_WORKERS = 0` và `x.to(device)` chưa có `pin_memory=True, non_blocking=True`: copy H2D từ bộ nhớ pageable chặn CPU và phải xếp sau kernel trước trên cùng stream, nên vẫn còn một điểm đồng bộ ngầm. Giả thuyết, cần kiểm lại bằng trace mới.
+## Tag `batch64` (giúp, train)
+ 
+- **Nút thắt thấy:** `BATCH_SIZE = 16` nhỏ nên 625 step/epoch; mỗi step lặp lại khoảng trắng `enu...` và chi phí launch kernel trên GPU.
+- **Mình đổi gì:** `BATCH_SIZE` 16 → 64 (và `INFER_BATCH` 16 → 64), giữ nguyên `no_item_sync` ở lượt trước.
+- **Số trước/sau (trước = `no_item_sync`):**
+  | Chỉ số | Trước | Sau |
+  |---|---|---|
+  | Train img/s | 192 | 314 |
+  | Train s/epoch | 52.1 | 31.8 |
+  | `loss_tail_mean` | 1.903 | 1.757 |
+  | Infer img/s | 475 (baseline 691.3) | 737 |
+  | Infer p50 / p95 (mỗi batch) | 19.20 / 51.43 ms | 75.27 / 111.31 ms |
+  | Infer cold start | 0.19 s | 0.2 s |
+  So với baseline: train 1.61× (195.4 → 314 img/s). Infer `agreement = 1.000`.
+- **Vì sao:**
+  - Số step/epoch giảm từ 625 xuống ~157, nên số lần lặp khoảng trắng GPU và overhead launch giảm theo; mỗi kernel xử lý nhiều dữ liệu hơn.
+  - Infer: throughput chỉ tăng nhẹ (691 → 737 img/s). Latency mỗi batch tăng ~4× vì batch lớn gấp 4; đây là đánh đổi throughput/latency.
+  - Lưu ý khi so sánh: batch lớn làm đổi động lực huấn luyện (ít bước cập nhật hơn), nên `loss_tail_mean` không so trực tiếp với baseline được.
  
