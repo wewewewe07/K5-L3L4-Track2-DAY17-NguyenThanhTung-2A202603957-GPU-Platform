@@ -22,6 +22,8 @@ import torchvision
 
 from lab.common import DATA
 
+torch.backends.cudnn.benchmark = True
+
 IMAGE_SIZE = 64          # the camera crop size used at the sorting station
 BATCH_SIZE = 64
 INFER_BATCH = 64

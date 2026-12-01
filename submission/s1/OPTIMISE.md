@@ -63,4 +63,24 @@
   - Train: GPU-bound trên MX330, thời gian chủ yếu nằm ở compute chứ không phải tiền xử lý CPU, nên bỏ resize/normalize trên CPU không rút ngắn step.
   - Infer: p50 giảm nhưng p95 tăng (spike nền trên WDDM laptop) và throughput giảm nhẹ; một lần chạy chưa đủ để kết luận có lợi hay không.
   - `agreement` 0.999 (≥ 0.98): chênh nhỏ do `F.interpolate` trên GPU không giống hệt resize của PIL.
+## Tag `cudnn_bench` (giúp)
+ 
+- **Nút thắt thấy:** train GPU-bound, thời gian chủ yếu ở phần compute (conv của ResNet-18) trên MX330.
+- **Mình đổi gì (chỉ 1 thứ):** bật `torch.backends.cudnn.benchmark = True`. Giữ `no_item_sync` + `batch64` + `gpu_prep`.
+- **Số trước/sau (trước = `gpu_prep`):**
+  | Chỉ số | Trước | Sau |
+  |---|---|---|
+  | Train img/s | 314 | 367 |
+  | Train s/epoch | 31.8 | 27.2 |
+  | `loss_tail_mean` | 1.738 | 1.797 |
+  | Infer img/s | 680 | 999 |
+  | Infer p50 | 60.38 ms | 46.04 ms |
+  | Infer p95 | 191.27 ms | 156.10 ms |
+  | Infer cold start | 0.2 s | 0.2 s |
+  | Infer `agreement` | 0.999 | 0.998 |
+  So với baseline: train 1.88× (195.4 → 367 img/s), infer 1.45× (691.3 → 999 img/s).
+- **Vì sao:**
+  - Kích thước đầu vào cố định (batch 64, ảnh 64×64), nên cuDNN chọn một lần thuật toán conv nhanh nhất cho các shape đó và dùng lại; đánh trúng phần compute là nút thắt chính.
+  - `agreement` và `loss` lệch nhẹ vì thuật toán conv khác nhau cho kết quả số học hơi khác; vẫn ≥ 0.98 và mô hình học bình thường.
+  - Infer p95 vẫn cao (156 ms) do spike nền trên WDDM laptop, nên p95 không dùng để kết luận.
  
