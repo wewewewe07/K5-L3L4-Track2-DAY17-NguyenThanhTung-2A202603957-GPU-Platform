@@ -1,0 +1,130 @@
+{
+  "time": 1796138808.815775,
+  "matrix": {
+    "n": 8,
+    "seconds": {
+      "w1/sequential": 2.031400899984874,
+      "w1/threads": 2.0122080000583082,
+      "w1/processes": 1.0622770000481978,
+      "w1/async": 2.0654893000610173,
+      "w2/sequential": 1.5207216000417247,
+      "w2/threads": 0.3153237000806257,
+      "w2/processes": 0.7168223999906331,
+      "w2/async": 1.5353368000360206,
+      "w3/sequential": 7.2141346000134945,
+      "w3/threads": 0.9219047999940813,
+      "w3/processes": 1.3357792999595404,
+      "w3/async": 0.9186839000321925
+    },
+    "time": 1796138672.6931126,
+    "fingerprint": {
+      "python": "3.13.7",
+      "os": "Windows 11",
+      "machine": "AMD64",
+      "cpu_count": 8,
+      "node_hash": "e685ea2e3168",
+      "time": 1796138672.9351175,
+      "nvidia_smi": {
+        "name": "NVIDIA GeForce MX330",
+        "driver": "582.67",
+        "memory": "2048 MiB",
+        "uuid_hash": "711b6635a4af"
+      },
+      "torch": "2.14.1+cu126",
+      "torch_cuda": "12.6",
+      "torch_hip": null,
+      "cuda_available": true,
+      "gpu": "NVIDIA GeForce MX330",
+      "capability": [
+        6,
+        1
+      ],
+      "cudnn": 91002,
+      "mps_available": false
+    },
+    "predictions_sha": "528ccea1a1e54adb",
+    "predictions_mtime": 1796138471.423902
+  },
+  "scale_w1_processes": {
+    "w": "w1",
+    "mode": "processes",
+    "seconds": {
+      "1": 2.4360344000160694,
+      "2": 2.347774399910122,
+      "4": 1.321613600011915,
+      "8": 1.158555000089109
+    },
+    "time": 1796138685.9707048,
+    "fingerprint": {
+      "python": "3.13.7",
+      "os": "Windows 11",
+      "machine": "AMD64",
+      "cpu_count": 8,
+      "node_hash": "e685ea2e3168",
+      "time": 1796138686.0341344,
+      "nvidia_smi": {
+        "name": "NVIDIA GeForce MX330",
+        "driver": "582.67",
+        "memory": "2048 MiB",
+        "uuid_hash": "711b6635a4af"
+      },
+      "torch": "2.14.1+cu126",
+      "torch_cuda": "12.6",
+      "torch_hip": null,
+      "cuda_available": true,
+      "gpu": "NVIDIA GeForce MX330",
+      "capability": [
+        6,
+        1
+      ],
+      "cudnn": 91002,
+      "mps_available": false
+    }
+  },
+  "shard": {
+    "n": 4,
+    "total": 6000,
+    "processed_once": 6000,
+    "duplicates": 0,
+    "missing": 0,
+    "per_worker": {
+      "0": 1535,
+      "1": 1474,
+      "2": 1464,
+      "3": 1527
+    },
+    "per_worker_s": {
+      "0": 1.2559952000156045,
+      "1": 1.1354510999517515,
+      "2": 1.1732180999824777,
+      "3": 1.1349188999738544
+    },
+    "wall_s": 1.9195674000075087,
+    "imbalance": 1.0233333333333334,
+    "time": 1796138781.3408382
+  },
+  "autoscale_cpu_sim": {
+    "seed": 1060,
+    "cold_s": 0.20432539994362742,
+    "p95_wait_s": 125,
+    "slo_violation_rate": 0.9388619854721549,
+    "worker_seconds": 208.0,
+    "late_task_seconds": 100331.0,
+    "cost": 20274.2,
+    "scale_changes": 0,
+    "served": 1652,
+    "time": 1796138781.6040814
+  },
+  "autoscale_queue_sim": {
+    "seed": 1060,
+    "cold_s": 0.20432539994362742,
+    "p95_wait_s": 5,
+    "slo_violation_rate": 0.2717917675544794,
+    "worker_seconds": 320.0,
+    "late_task_seconds": 866.0,
+    "cost": 493.20000000000005,
+    "scale_changes": 6,
+    "served": 1652,
+    "time": 1796138781.811837
+  }
+}
