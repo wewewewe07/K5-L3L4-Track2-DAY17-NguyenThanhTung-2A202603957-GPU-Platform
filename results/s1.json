@@ -1,0 +1,11 @@
+{
+  "source": "bench_cudnn_bench.json",
+  "gpu": "NVIDIA GeForce MX330",
+  "valid": true,
+  "X_gpu_img_s": 998.7891678576078,
+  "batch": 64,
+  "p50_ms": 46.04380001546815,
+  "p95_ms": 156.0982199618593,
+  "T_cold_s": 0.20432539994362742,
+  "time": 1796137506.2406826
+}
